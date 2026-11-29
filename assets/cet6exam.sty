@@ -1,0 +1,196 @@
+%% cet6exam.sty -- 大学英语六级（CET-6）真题试卷版式宏包
+%% 与 cet6exam.cls 配套使用；所有页面参数、字号、缩进均按原始 Word 真题
+%% （2024.06 六级真题第2套）的度量值复刻。
+%%
+%% 度量来源（twips，1cm = 567 twips）：
+%%   纸张 A4 11906 x 16838；页边距 上下 567(1cm) 左右 1134(2cm)
+%%   正文 22 半磅 = 11pt；行距 line=288 auto / docGrid 312 -> 15.6pt
+%%   标题 36 半磅 = 18pt；Part 28 半磅 = 14pt；Section 24 半磅 = 12pt
+%%   选项行首行缩进 220 twips = 1 字；段落首行缩进 440 twips = 2 字
+%%   双列选项制表位 4962 twips = 8.75cm；Section B 悬挂缩进 330 twips = 1.5 字
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{cet6exam}[2026/11/29 v1.0 CET-6 exam paper layout]
+
+%============================================================== 依赖
+\RequirePackage{geometry}
+\RequirePackage[UTF8,scheme=plain,fontset=windows]{ctex}
+\RequirePackage{fontspec}
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\RequirePackage{tasks}
+\RequirePackage{calc}
+\RequirePackage{graphicx}
+
+%============================================================== 页面
+\geometry{
+  paperwidth  = 210mm, paperheight = 297mm,
+  top         = 1cm,   bottom      = 1cm,
+  left        = 2cm,   right       = 2cm,
+  headheight  = 0pt,   headsep     = 0pt,
+  footskip    = 14pt,
+  columnsep   = 0pt
+}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{1.5em}% 长选项/填空下划线无法断行时避免出界
+\raggedbottom
+
+%============================================================== 字体与字号
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Courier New}
+
+\renewcommand\normalsize{\fontsize{11pt}{15.6pt}\selectfont}%  22 半磅 / 网格 312
+\normalsize
+\renewcommand\small{\fontsize{9pt}{12.8pt}\selectfont}
+\renewcommand\footnotesize{\fontsize{9pt}{12.8pt}\selectfont}
+
+% 各级标题字号
+\newcommand\cettitlefont{\fontsize{18pt}{21.6pt}\bfseries}%  36 半磅
+\newcommand\cetpartfont {\fontsize{14pt}{16.8pt}\bfseries}%  28 半磅
+\newcommand\cetsectfont {\fontsize{12pt}{14.4pt}\bfseries}%  24 半磅
+
+%============================================================== 页脚
+% 原文："2406英语六级真题  第1页 共8页"（9pt，居中，距页底 0.5cm）
+% 其中 2406 = 年份后两位 + 两位月份（月份 < 10 补零），由 \cetexamdate 生成
+\def\cet@footlabel{英语六级真题}
+\def\cet@examcode{}
+\newcommand\cetfootlabel[1]{\def\cet@footlabel{#1}}
+
+% 两位数补零
+\newcommand*\cet@two[1]{\ifnum#1<10 0\fi\number#1\relax}
+% \cetexamdate{2024}{6}  ->  页脚前缀 "2406"；\cetexamdate{2005}{3} -> "0503"
+% 注意：e-TeX 的 \numexpr 除法会四舍五入（1999/100 = 20），故用 \divide 取截断。
+\newcommand\cetexamdate[2]{%
+  \begingroup
+    \count@=#1\relax
+    \divide\count@ by 100
+    \multiply\count@ by -100
+    \advance\count@ by #1\relax
+    \xdef\cet@examcode{\cet@two{\the\count@}\cet@two{#2}}%
+  \endgroup}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand\headrulewidth{0pt}
+\renewcommand\footrulewidth{0pt}
+\fancyfoot[C]{\fontsize{9pt}{11pt}\selectfont
+  \xeCJKsetup{CJKecglue={\hskip 0pt}}% 原文"2406英语六级真题"不插入中西文间距
+  \cet@examcode\cet@footlabel\hspace*{0.5em}第\thepage 页\hspace*{0.25em}共\pageref{LastPage}页}
+
+%============================================================== 通用强调
+\newcommand\kw[1]{\textbf{\itshape #1}}%  Directions 中的重点词：粗斜体
+
+%============================================================== 标题 / 部件 / 小节
+% \cettitle{2024年6月英语六级真题第2套}     居中、18pt 粗体、段后 15.6pt
+\newcommand\cettitle[1]{%
+  \par\begingroup
+  \centering\cettitlefont #1\par
+  \vspace{15.6pt}%
+  \endgroup}
+
+% \cetpart{II}{Listening Comprehension}{30 minutes}
+% "Part X" 顶格、"名称" 按版心居中、"(30 minutes)" 齐右边界；
+% 三者用零宽盒子叠放在同一行，互不挤动。
+\newcommand\cetpart[3]{\par\noindent
+  {\cetpartfont
+   \makebox[0pt][l]{Part #1}%
+   \makebox[\linewidth][c]{#2}%
+   \makebox[0pt][r]{(#3)}}\par}
+
+% \cetsection{A}
+\newcommand\cetsection[1]{\par\noindent{\cetsectfont Section #1}\par}
+
+% \cetqshead{Questions 1 to 4 are based on the conversation you have just heard.}
+\newcommand\cetqshead[1]{\par\noindent{\bfseries #1}\par}
+
+% \cetpassagelabel{Passage One}
+\newcommand\cetpassagelabel[1]{\par\noindent{\bfseries #1}\par}
+
+% 居中粗体的文章小标题
+\newcommand\cetpassagehead[1]{\par\begingroup\centering{\bfseries #1}\par\endgroup}
+
+%============================================================== 指令段
+% Directions: 粗体 + 斜体正文（原文即为该格式）
+\newcommand\cetdirections[1]{\par\noindent\textbf{Directions:}\hspace{0.35em}{\itshape #1}\par}
+\newcommand\cetdirectionsx[1]{\par\noindent{\itshape #1}\par}% 无 Directions 字样
+
+%============================================================== 题目与选项
+% 选项用 tasks 宏包排成等宽列；字母 A)–D) 直接写在选项正文里，
+% 因为六级是"先左后右"的列优先字母序（A|C 一行、B|D 一行），
+% 而 tasks 按行填充，自动字母会得到 A|B / C|D，与真题不符。
+%
+% 列宽换算：第二列字母需落在 4962twips = 8.75cm（自左边界），
+% 故 column-sep 取负值，使 colstart2 = 8.75cm - 1em。
+\newlength\cetoptind \setlength\cetoptind{1em}%   选项行首行缩进 1 字
+\newlength\cetoptsep \setlength\cetoptsep{-0.28cm}
+
+\settasks{
+  label           = {},
+  label-width     = 0pt,
+  label-offset    = 0pt,
+  item-indent     = \cetoptind,
+  column-sep      = \cetoptsep,
+  before-skip     = 0pt,
+  after-skip      = 0pt,
+  after-item-skip = 0pt,
+}
+
+% \begin{options}       单列：A) B) C) D) 各占一行
+% \begin{options}[2]    双列：A)|C) 一行、B)|D) 一行（正文按阅读顺序书写）
+\NewDocumentEnvironment{options}{O{1}}{%
+  \par\begin{tasks}(#1)%
+}{%
+  \end{tasks}\par
+}
+
+% \qn{12}  把题号顶格排在本行最左（供"题号与 A) 同行"的听力题使用）
+\NewDocumentCommand\qn{sm}{\hspace*{-\cetoptind}#2.\hspace*{0.35em}}
+
+% \cetoption{A) ...}   单独一行选项（缩进 1 字，用于 OCR 拆行异常时的兜底）
+\newcommand\cetoption[1]{\par\noindent\hspace*{\cetoptind}#1\par}
+
+% \cetstem{46}{What do we learn from the passage ...?}   题干（顶格，题号独立成段）
+\newcommand\cetstem[2]{\par\noindent #1.\hspace{0.35em}#2\par}
+
+%============================================================== 文章正文
+% \cetpassage{...}   首行缩进 2 字（440 twips）
+\newcommand\cetpassage[1]{\par\noindent\hspace*{2em}#1\par}
+
+% \cethang{A) According to recent research ...}   顶格起、回行缩进 1.5 字（330 twips）
+\newcommand\cethang[1]{\par\noindent\hangindent=1.5em\hangafter=1 #1\par}
+
+% \cettrans{中国盛产竹子……}  中文段落（同 2 字缩进，宋体）
+\newcommand\cettrans[1]{\par\noindent\hspace*{2em}#1\par}
+
+% \cetplain{You should copy the sentence ...}  顶格普通段
+\newcommand\cetplain[1]{\par\noindent #1\par}
+
+% 空行占位（对应 Word 中的空段落）
+\newcommand\cetblank{\par\noindent\mbox{}\par}
+
+%============================================================== 选词词库表
+% 简洁版：外框 + 3 列，无内部框线（10.5pt）
+\newlength\cetwbwidth  \setlength\cetwbwidth{15.5cm}
+\newlength\cetwbcolone \setlength\cetwbcolone{\dimexpr(\cetwbwidth-2\fboxsep-2\fboxrule)/3\relax}
+
+\newsavebox\cet@wbbox
+\newenvironment{wordbank}{%
+  \par\addvspace{0.5\baselineskip}%
+  \setlength\fboxsep{7pt}\setlength\fboxrule{0.4pt}%
+  \begin{lrbox}{\cet@wbbox}%
+  \begin{minipage}{\dimexpr\cetwbwidth-2\fboxsep-2\fboxrule\relax}%
+    \fontsize{10.5pt}{14pt}\selectfont
+    \begin{tabular}{@{}p{\cetwbcolone}p{\cetwbcolone}p{\cetwbcolone}@{}}%
+}{%
+    \end{tabular}%
+  \end{minipage}%
+  \end{lrbox}%
+  \noindent\fbox{\usebox{\cet@wbbox}}\par
+  \addvspace{0.5\baselineskip}%
+}
+
+% \wbrow{A}{appeal}{B}{extravagantly}{C}{intrinsically}——一行 3 词，按字母序
+\newcommand\wbrow[6]{{#1)~#2} & {#3)~#4} & {#5)~#6} \\}
+
+\endinput
