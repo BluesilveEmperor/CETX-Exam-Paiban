@@ -17,8 +17,9 @@ CET4/CET6 大学英语四六级 **真题 + 答案解析册** LaTeX 排版技能�
 SKILL.md                 技能说明（用法、工作流、关键约束）
 assets/cet6exam.cls|sty  真题模板（版式唯一来源）
 assets/cet6analysis.cls  解析册模板
+assets/templates/        Word 模板：真题「可复制可检索」示例 + 解析册模板（可填写）
 assets/build.py          可整份复制到试卷目录的独立编译脚本
-scripts/                 生成、转换、OCR、编译、自检脚本
+scripts/                 生成、转换、OCR、编译、自检、Word 模板生成脚本
 references/              版式度量、MinerU 结构坑、解析册规则
 ```
 
